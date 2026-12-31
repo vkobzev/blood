@@ -1,0 +1,14 @@
+// - `blood_core.CACHE_FORMAT` bumped from 57 to 58 (older local compiler cache entries
+//   are invalidated and rebuilt): compiler target masks widen from `u8` to `u16`, reserving
+//   bit 15 for signal-safe exports; `blood.def.v6` writes masks as two little-endian bytes,
+//   and `bind.Pack` varints bump `blood.sig.v19`, `b2.solved-unit.v26`, `b2.cfg.v12`,
+//   `b2.block.expand.cfg.v12`, `b2.block.inst.cfg.v12`, `b2.cfg.instance.v12`,
+//   `b2.query.seal.v45`, `b2.query.selection.v39`, `b2.query.dev-unit.v6`,
+//   `blood.query.close-key.v8`, `CLOSE_CACHE_VERSION` 18, `EMIT_SCAN_UNIT_KEY_DOMAIN` v20,
+//   and BIR wire v35.
+
+Migration {
+    schema_version: 1
+    to: "2027.1.1"
+    rules: []
+}

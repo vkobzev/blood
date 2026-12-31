@@ -588,12 +588,12 @@ priv fn read_test_meta(bs: [u8], mut r: Reader) -> Option<blood.TestMeta> fails 
             tags.push(tag)
         }
     }
-    let target_mask: u8 = if (flags & TEST_META_TARGET_OS) != 0u8 {
+    let target_mask: u16 = if (flags & TEST_META_TARGET_OS) != 0u8 {
         let at = r.at
-        let mask = read_le(bs, mut r, 1)?.to_u8()
-        if mask == 0u8 || mask > blood.TARGET_OS_MASK { fail Malformed { at } }
+        let mask = read_le(bs, mut r, 2)?.to_u16()
+        if mask == 0u16 || mask > blood.TARGET_OS_MASK { fail Malformed { at } }
         mask
-    } else { 255u8 }
+    } else { blood.TARGET_OS_ALL }
     let prop: Option<blood.PropMeta> = if (flags & TEST_META_PROP) != 0u8 {
         let trials: Option<u64> = if (flags & TEST_META_PROP_TRIALS) != 0u8 {
             let at = r.at
@@ -630,8 +630,10 @@ priv fn put_test_meta(meta: Option<blood.TestMeta>, mut out: Vec<u8>) fails { Ma
         }
         flags = flags | TEST_META_TAGS
     }
-    if m.target_mask != 255u8 {
-        if m.target_mask == 0u8 || m.target_mask > blood.TARGET_OS_MASK { fail Malformed { at: out.len() } }
+    if m.target_mask != blood.TARGET_OS_ALL {
+        if m.target_mask == 0u16 || m.target_mask > blood.TARGET_OS_MASK {
+            fail Malformed { at: out.len() }
+        }
         flags = flags | TEST_META_TARGET_OS
     }
     if m.prop is Option.Some { value: pm } {
@@ -650,7 +652,7 @@ priv fn put_test_meta(meta: Option<blood.TestMeta>, mut out: Vec<u8>) fails { Ma
         nominal_put_count(mut out, m.tags.len())?
         for tag in m.tags { put_item_text(tag, mut out)? }
     }
-    if m.target_mask != 255u8 { out.push(m.target_mask) }
+    if m.target_mask != blood.TARGET_OS_ALL { put_le(mut out, m.target_mask.to_u64(), 2) }
     if m.prop is Option.Some { value: pm } {
         if pm.trials is Option.Some { value: n } { put_le(mut out, n, 8) }
         if pm.seed is Option.Some { value: s } { put_le(mut out, s, 8) }
@@ -778,7 +780,7 @@ priv const REF_EST_CAP: u64 = 1 << 32
 
 /// The domain tag every definition hash outside a recursion group starts with. `def_hash` and the
 /// store's branch-head vintage both read it.
-pub const DEF_DOMAIN: str = "blood.def.v5"
+pub const DEF_DOMAIN: str = "blood.def.v6"
 
 /// The domain of a definition's full `stem`: its whole encoded body with every external slot hash
 /// projected in. The store's branch-head vintage reads it, so it is stated here once.
